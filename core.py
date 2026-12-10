@@ -1,1 +1,1 @@
-
+print('A test text.')
