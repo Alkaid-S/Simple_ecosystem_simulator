@@ -237,7 +237,9 @@ class Producer(Organism):
         t_energy_pool = self.energy_pool
         t_inorganic = self.instance.inorganic
         t_organic = self.instance.organic
-        log_out(f"正在进行{self.name}的光合作用。当前速率{self.photosynthesis_speed}。")
+        t_detritus = self.instance.detritus
+        log_out(f"正在进行{self.name}的光合作用。"
+                f"当前速率{self.photosynthesis_speed}。能量转化效率{self.conversion_efficiency:.0%}。")
         individual_consumption = self.photosynthesis_speed * self.body_mass
         supply_quantity = int(self.instance.inorganic // individual_consumption)
         log_out(
@@ -245,15 +247,20 @@ class Producer(Organism):
             f"可供给：{supply_quantity}个{self.name}成体，实际有{self.adult_count}个成体")
 
         actual_adults = min(supply_quantity, self.adult_count)
-        temp = actual_adults * individual_consumption
-        self.instance.reduce_inorganic(temp)
-        self.energy_pool += temp
-        self.instance.add_organic(temp)
+        cost_temp = int(actual_adults * individual_consumption)
+        get_temp = int(cost_temp * self.conversion_efficiency)
+        waste_temp = cost_temp - get_temp
+        self.instance.reduce_inorganic(cost_temp)
+        self.energy_pool += get_temp
+        self.instance.add_organic(get_temp)
+        self.instance.add_detritus(waste_temp)
 
-        log_out(f"光合作用完成，实际消耗{temp}点无机物，制造{temp}点能量（有机物）")
+        log_out(f"光合作用完成，实际消耗{cost_temp}点无机物，制造{get_temp}点能量（有机物）")
+        log_out(f"有{waste_temp}（{waste_temp / cost_temp:.2%}）点制造的有机物在过程中被浪费，成为凋落有机物。")
         log_out(f"目前能量池：{t_energy_pool} -> {self.energy_pool}点能量（有机物）。")
         log_out(f"目前环境无机物：{t_inorganic} -> {self.instance.inorganic}。")
         log_out(f"目前环境有机物：{t_organic} -> {self.instance.organic}。")
+        log_out(f"目前环境凋落有机物：{t_detritus} -> {self.instance.detritus}。")
         log_out(DV)
 
 
@@ -269,19 +276,19 @@ class Producer(Organism):
 config1 = {"species_type": 1, "adult_count": 200, "juvenile": [],
                       "growth_cycle": 2, "body_mass": 1, "repro_rate": 0.4, "repro_cycle": 2,
                       "repro_energy": 4, "energy_pool": 300, "consume_rate": 1,
-                      "conversion_efficiency": 0.9, "natural_death_rate": 0.05, "photosynthesis_speed": 2}
+                      "conversion_efficiency": 0.8, "natural_death_rate": 0.05, "photosynthesis_speed": 2}
 all_organic = config1["adult_count"] * config1["body_mass"] + config1["energy_pool"]
 eee = Environments(organic= all_organic)
 aaa = Producer("grass", eee, config1)
 aaa.instance.print_db()
 aaa.photosynthesis()
-aaa.metabolize()
-aaa.reproduce()
-aaa.reproduce()
-aaa.grow()
-aaa.grow()
-aaa.natural_death()
+# aaa.metabolize()
+# aaa.reproduce()
+# aaa.reproduce()
+# aaa.grow()
+# aaa.grow()
+# aaa.natural_death()
 aaa.instance.print_db()
 
 # '''目前问题：生物本身居然不占有机物，需要加一个参数'''(12.13已解决)
-"""Producer 的 conversion_efficiency 目前未参与计算"""
+# """Producer 的 conversion_efficiency 目前未参与计算"""(12.19已解决)
